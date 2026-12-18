@@ -59,14 +59,19 @@ is unavailable or fails.
 ### Path A — one-shot (fork script on the node)
 
 ```bash
-/usr/local/fork-scripts/add-wp-site.sh <panel-user> <domain>
+/usr/local/fork-scripts/add-wp-site.sh <domain> [panel-user]
+/usr/local/fork-scripts/add-wp-site.sh --verify <domain> <panel-user>
 ```
 
-The script creates the web domain (mm-standard template), the database with
-the naming rule above, installs WordPress, seeds the standard plugin package
-(Blocksy + child theme + 10 plugins, all activated), seeds the CF7 skip-mail
-default, and self-verifies. A non-zero exit means a gate failed: read its
-output, fix the cause, re-run — do not paper over a failed gate.
+The script creates the panel user if missing (reuses it if it exists), then
+the web domain (mm-standard template + FastCGI cache), the database with the
+naming rule above, Let's Encrypt + forced HTTPS, WordPress core, Blocksy +
+child theme, the 10 standard plugins, Redis object cache, the CF7 no-mail
+mu-plugin, and permalinks — then runs its own acceptance (homepage 200 /
+security headers / blocksy-child active / 10 plugins present / Redis
+connected). A non-zero exit means a gate failed: read its output, fix the
+cause, re-run — do not paper over a failed gate. `--verify` re-runs only the
+acceptance checks without changing the site.
 
 ### Path B — step by step
 
@@ -85,9 +90,8 @@ output, fix the cause, re-run — do not paper over a failed gate.
 4. Database: `v-add-database <panel-user> <db-body> <db-user> <password> mysql`
    following the naming rule (the fork's rule already produces
    `db_<body>` / `<body>`; verify with `v-list-databases <panel-user>`).
-5. WordPress: use the panel quick install
-   (`v-add-wp-install` if present on the node, or the GUI's WordPress quick
-   install), or WP-CLI:
+5. WordPress: use the panel's WordPress quick install (GUI or its installer
+   backend, `WordPressSetup.php`), or WP-CLI directly:
    `wp core download && wp core install ...` run as the panel user in the
    domain's `public_html`. Then set `wp-config` DB constants to the database
    from step 4 and verify the *effective* values:
